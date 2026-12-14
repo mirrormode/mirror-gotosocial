@@ -19,11 +19,37 @@
 
 {{- with . }}
 <main>
-    <h2 id="tag-name" tabindex="-1">#{{- .tagName -}}</h2>
-    <p>There's nothing here!</p>
-    <p>
-        For privacy reasons, GoToSocial doesn't (yet) implement public web views of tag timelines.
-        To soften the blow, here's a tongue twister: "I squeeze the soft sloth often in the mothy loft" 🦥
-    </p>
-</main>
+    <div class="statuses-wrapper" role="region">
+        <section class="statuses h-feed" aria-labelledby="tag">
+            <div class="col-header">
+                <h3 class="p-name" id="tag">Public, discoverable posts with tag <span id="tag-name">#{{ .tagName -}}</span></h3>
+            </div>
+            {{- if .statuses }}
+            <div class="thread">
+                {{- range .statuses }}
+                <article
+                    class="status expanded h-entry"
+                    {{- includeAttr "status_attributes.tmpl" . | indentAttr 6  }}
+                >
+                    {{- include "status.tmpl" . | indent 6 }}
+                </article>
+                {{- end }}
+            </div>
+            {{- else }}
+            <div>
+                <p>There's nothing (else) here!</p>
+                <p>To soften the blow, here's a tongue twister: "I squeeze the soft sloth often in the mothy loft" 🦥</p>
+            </div>
+            {{- end }}
+            <nav class="backnextlinks">
+                {{- if .show_back_to_top }}
+                <a href="/tags/{{- .tagName -}}">Back to top</a>
+                {{- end }}
+                {{- if .statuses_next }}
+                <a href="{{- .statuses_next -}}" class="next">Show older</a>
+                {{- end }}
+            </nav>
+        </section>
+    </div>
+ </main>
 {{- end }}

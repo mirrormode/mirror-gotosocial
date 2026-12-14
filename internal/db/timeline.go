@@ -50,4 +50,8 @@ type Timeline interface {
 
 	// GetTagTimeline returns a slice of public-visibility statuses that use the given tagID.
 	GetTagTimeline(ctx context.Context, tagID string, page *paging.Page) ([]*gtsmodel.Status, error)
+
+	// GetTagTimelineWeb is similar to GetTagTimeline, but it's specifically for
+	// returning statuses that should be visible via the web view of a tag page.
+	GetTagTimelineWeb(ctx context.Context, tagID string, accountID string, localOnly bool, page *paging.Page) ([]*gtsmodel.Status, error)
 }

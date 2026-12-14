@@ -101,6 +101,18 @@ func (dc *dynamicConfigDB) GetInstanceSubscriptionsProcessCron(ctx context.Conte
 	return conf.InstanceSubscriptionsProcessCron
 }
 
+func (dc *dynamicConfigDB) GetInstanceTagTimelinesWebMode(ctx context.Context) gtsmodel.InstanceTagTimelinesWebMode {
+	if conf := dc.state.Caches.DB.DynamicConfig.Load(); conf != nil {
+
+		// Fast inline-able path returning cached field.
+		return conf.InstanceTagTimelinesWebMode
+	}
+
+	// Slower database load path.
+	conf := dc.GetDynamicConfig(ctx)
+	return conf.InstanceTagTimelinesWebMode
+}
+
 func (dc *dynamicConfigDB) GetMediaCleanupCron(ctx context.Context) gtsmodel.CronExpression {
 	if conf := dc.state.Caches.DB.DynamicConfig.Load(); conf != nil {
 

@@ -17,9 +17,30 @@
 	along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-.thread {
+.statuses-wrapper {
+	flex: 65 25rem; 
+	display: flex;
+	flex-direction: column;
+	gap: 0.4rem;
+	min-width: 0%;
+}
+
+.statuses {
 	#tag-name {
 		/* Ensure ridiculous length tags get wrapped */
 		word-wrap: anywhere; 
+	}
+
+	display: flex;
+	flex-direction: column;
+	gap: 0.4rem;
+
+	.backnextlinks {
+		display: flex;
+		justify-content: space-between;
+
+		.next {
+			margin-left: auto;
+		}
 	}
 }

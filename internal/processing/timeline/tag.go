@@ -29,7 +29,84 @@ import (
 	"code.superseriousbusiness.org/gotosocial/internal/gtsmodel"
 	"code.superseriousbusiness.org/gotosocial/internal/paging"
 	"code.superseriousbusiness.org/gotosocial/internal/text"
+	"code.superseriousbusiness.org/gotosocial/internal/util"
 )
+
+func (p *Processor) TagTimelineGetWeb(
+	ctx context.Context,
+	tagName string,
+	page *paging.Page,
+	accountID string,
+) (
+	*apimodel.PageableResponse,
+	gtserror.WithCode,
+) {
+	// Fetch the requested tag with name.
+	tag, errWithCode := p.getTag(ctx, tagName)
+	if errWithCode != nil {
+		return nil, errWithCode
+	}
+
+	// Check for a useable returned tag for endpoint.
+	if tag == nil || !*tag.Useable || !*tag.Listable {
+
+		// Obey mastodon API by returning 404 for this.
+		const text = "tag was not found, or not useable/listable on this instance"
+		return nil, gtserror.NewWithCode(http.StatusNotFound, text)
+	}
+
+	// Get tag ID.
+	tagID := tag.ID
+
+	statuses, err := p.state.DB.GetTagTimelineWeb(ctx,
+		tagID, accountID, localOnly, page,
+	)
+	if err != nil && !errors.Is(err, db.ErrNoEntries) {
+		err := gtserror.Newf("db error getting statuses: %w", err)
+		return nil, gtserror.NewErrorInternalError(err)
+	}
+
+	count := len(statuses)
+	if count == 0 {
+		return util.EmptyPageableResponse(), nil
+	}
+
+	var (
+		// Preallocate expected frontend items.
+		items = make([]any, 0, count)
+
+		// Set paging low / high IDs.
+		lo = statuses[count-1].ID
+		hi = statuses[0].ID
+	)
+
+	// Convert fetched statuses
+	// to web view statuses.
+	for _, s := range statuses {
+		if s.Flags.PendingApproval() {
+			// Don't show eg., boosts or
+			// replies that are pending
+			// approval by interactee.
+			continue
+		}
+
+		item, err := p.converter.StatusToWebStatus(ctx, s)
+		if err != nil {
+			log.Errorf(ctx, "error convering to web status: %v", err)
+			continue
+		}
+		items = append(items, item)
+	}
+
+	return paging.PackageResponse(
+		paging.ResponseParams{
+			Items: items,
+			Path:  "/tags/" + tagName,
+			Next:  page.Next(lo, hi),
+			Prev:  page.Prev(lo, hi),
+		},
+	), nil
+}
 
 // TagTimelineGet gets a pageable timeline for the given
 // tagName and given paging parameters. It will ensure

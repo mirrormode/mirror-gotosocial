@@ -20,7 +20,9 @@ package gtsmodel
 import (
 	"database/sql"
 	"database/sql/driver"
+	"errors"
 	"fmt"
+	"strings"
 
 	longdur "codeberg.org/gruf/go-longdur"
 	"github.com/hashicorp/cronexpr"
@@ -94,6 +96,10 @@ type DynamicConfig struct {
 	// Default every night at 11pm.
 	InstanceSubscriptionsProcessCron CronExpression `bun:"type:varchar,notnull,default:'0 23 * * *'"`
 
+	// Mode for exposing tag timelines via the web.
+	// Off, local posts only, or open (local + remote posts).
+	InstanceTagTimelinesWebMode InstanceTagTimelinesWebMode `bun:",nullzero,notnull,default:2"`
+
 	// Default every night at midnight.
 	MediaCleanupCron CronExpression `bun:"type:varchar,notnull,default:'@daily'"`
 
@@ -112,4 +118,52 @@ type DynamicConfig struct {
 	//
 	// Default 0 (disabled).
 	StatusesCleanupRemoteOlderThan longdur.Duration `bun:",notnull,default:0"`
+}
+
+type InstanceTagTimelinesWebMode enumType
+
+const (
+	InstanceTagTimelinesWebModeUnknown InstanceTagTimelinesWebMode = iota
+	InstanceTagTimelinesWebModeOff
+	InstanceTagTimelinesWebModeLocalOnly
+	InstanceDirectoryModeOpen
+)
+
+// MarshalText implements encoding.TextMarshaler{}.
+func (i InstanceTagTimelinesWebMode) MarshalText() ([]byte, error) {
+	return []byte(i.String()), nil
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler{}.
+func (i *InstanceTagTimelinesWebMode) UnmarshalText(text []byte) error {
+	return i.Set(string(text))
+}
+
+func (i *InstanceTagTimelinesWebMode) Set(in string) error {
+	switch strings.ToLower(in) {
+	case "off":
+		*i = InstanceTagTimelinesWebModeOff
+		return nil
+	case "localonly", "":
+		*i = InstanceTagTimelinesWebModeLocalOnly
+		return nil
+	case "open":
+		*i = InstanceDirectoryModeOpen
+		return nil
+	default:
+		return errors.New("unrecognized instance tag timelines web mode '" + in + "'")
+	}
+}
+
+func (i InstanceTagTimelinesWebMode) String() string {
+	switch i {
+	case InstanceTagTimelinesWebModeOff:
+		return "off"
+	case InstanceTagTimelinesWebModeLocalOnly:
+		return "localonly"
+	case InstanceDirectoryModeOpen:
+		return "open"
+	default:
+		return "unknown"
+	}
 }

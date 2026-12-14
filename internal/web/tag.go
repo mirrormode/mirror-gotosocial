@@ -21,7 +21,9 @@ import (
 	"net/http"
 
 	"code.superseriousbusiness.org/gopkg/httputil"
+	apimodel "code.superseriousbusiness.org/gotosocial/internal/api/model"
 	apiutil "code.superseriousbusiness.org/gotosocial/internal/api/util"
+	"code.superseriousbusiness.org/gotosocial/internal/paging"
 	"code.superseriousbusiness.org/gotosocial/internal/templates"
 	"code.superseriousbusiness.org/gotosocial/internal/typeutils"
 )
@@ -47,16 +49,52 @@ func (m *Module) tagGETHandler(c *httputil.Context) {
 		return
 	}
 
+	// Check if paging.
+	const limit = 20
+	maxStatusID := apiutil.ParseMaxID(c.Query(apiutil.MaxIDKey), "")
+	doPaging := (maxStatusID != "")
+
+	// Get page of statuses with given parameters.
+	var statusResp *apimodel.PageableResponse
+	statusResp, errWithCode := m.processor.Timeline().TagTimelineGetWeb(c,
+		tagName,
+		&paging.Page{Max: paging.MaxID(maxStatusID), Limit: limit},
+		"",    // accountID
+	)
+	if errWithCode != nil {
+		apiutil.WebErrorHandler(c, m.templates, errWithCode)
+		return
+	}
+
 	// Pass to template renderer.
 	m.templates.RenderPage(c,
 		http.StatusOK,
 		templates.WebPage{
-			Template:    "tag.tmpl",
-			Stylesheets: []string{cssFA, cssThread, cssTag},
+			Template: "tag.tmpl",
+			Stylesheets: []string{
+				cssFA,
+				cssStatus,
+				cssThread,
+				cssTag,
+			},
+			Javascript: []templates.JavascriptEntry{
+				{
+					Src:   jsFrontend,
+					Async: true,
+					Defer: true,
+				},
+				{
+					Bottom: true,
+					Src:    jsFrontendPrerender,
+				},
+			},
 			Extra: map[string]any{
-				"tagName":  tagName,
-				"instance": instance,
-				"ogMeta":   typeutils.OpenGraphBase(instance),
+				"tagName":          tagName,
+				"instance":         instance,
+				"ogMeta":           typeutils.OpenGraphBase(instance),
+				"statuses":         statusResp.Items,
+				"statuses_next":    statusResp.NextLink,
+				"show_back_to_top": doPaging,
 			},
 		},
 	)

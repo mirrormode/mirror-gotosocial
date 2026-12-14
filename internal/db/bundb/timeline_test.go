@@ -351,6 +351,23 @@ func (suite *TimelineTestSuite) TestGetTagTimelineNoParams() {
 	suite.Equal("01F8MH75CBF9JFX4ZAD54N0W0R", s[0].ID)
 }
 
+func (suite *TimelineTestSuite) TestGetTagTimelineWeb() {
+	var (
+		ctx = suite.T().Context()
+		tag = suite.testTags["welcome"]
+	)
+
+	page := toPage("", "", "", 10)
+
+	s, err := suite.db.GetTagTimelineWeb(ctx, tag.ID, "", false, page)
+	if err != nil {
+		suite.FailNow(err.Error())
+	}
+
+	suite.checkStatuses(s, id.Highest, id.Lowest, page.Order(), 1)
+	suite.Equal("01F8MH75CBF9JFX4ZAD54N0W0R", s[0].ID)
+}
+
 func TestTimelineTestSuite(t *testing.T) {
 	suite.Run(t, new(TimelineTestSuite))
 }

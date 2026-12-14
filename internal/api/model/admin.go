@@ -345,6 +345,14 @@ type AdminDynamicConfig struct {
 	// in: formData
 	InstanceSubscriptionsProcessCron *string `json:"instance_subscriptions_process_cron" form:"instance_subscriptions_process_cron"`
 
+	// Mode for exposing tag timelines via the web.
+	//
+	// Default localOnly.
+	//
+	// swagger:parameters
+	// in:formData
+	InstanceTagTimelinesWebMode *string `json:"instance_tag_timelines_web_mode" form:"instance_tag_timelines_web_mode"`
+
 	// Default every night at midnight.
 	//
 	// swagger:parameters

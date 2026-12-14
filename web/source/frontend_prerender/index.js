@@ -29,6 +29,22 @@ import { decode } from "blurhash";
 
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
+// Rewrite hashtags to point to our instance.
+Array.from(document.querySelectorAll('[rel~="tag"]')).forEach(link => {
+	// Remove `target="_blank"` to avoid opening
+	// a new tab for every click on a hashtag.
+	link.removeAttribute("target");
+
+	// Get tag name, trim
+	// leading "#" if present.
+	const linkText = link.textContent;
+	const tagName = linkText.startsWith("#") ? linkText.slice(1) : linkText;
+
+	// Set the tag link to point
+	// back to our own instance.
+	link.setAttribute("href", "/tags/" + tagName);
+});
+
 // Adjust object-position of any image that has a focal point set.
 document.querySelectorAll("img[data-object-position]").forEach(img => {
 	img.style["object-position"] = img.dataset.objectPosition;
@@ -356,3 +372,5 @@ Array.from(document.getElementsByTagName('time')).forEach(timeTag => {
 		timeTag.textContent = dateTimeFormat.format(date);
 	}
 });
+
+

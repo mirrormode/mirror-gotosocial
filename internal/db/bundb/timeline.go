@@ -193,6 +193,67 @@ func (t *timelineDB) GetListTimeline(ctx context.Context, listID string, page *p
 	return t.timelineForAccountIDs(ctx, accountIDs, page)
 }
 
+func (t *timelineDB) GetTagTimelineWeb(
+	ctx context.Context,
+	tagID string,
+	accountID string,
+	localOnly bool,
+	page *paging.Page,
+) ([]*gtsmodel.Status, error) {
+	q, err := statusTimelineQuery(t.db,
+
+		// Paging
+		// params.
+		page,
+
+		// The actual meat of the tag timeline query.
+		func(q *bun.SelectQuery) (*bun.SelectQuery, error) {
+			q = q.Join("INNER JOIN ? AS ? ON ? = ?",
+				bun.Ident("status_to_tags"), bun.Ident("s2t"),
+				bun.Ident("status.id"), bun.Ident("s2t.status_id"))
+
+			q = q.Join("INNER JOIN ? AS ? ON ? = ?",
+				bun.Ident("accounts"), bun.Ident("account"),
+				bun.Ident("status.account_id"), bun.Ident("account.id"))
+
+			// This tag only.
+			q = q.Where("? = ?", bun.Ident("s2t.tag_id"), tagID)
+
+			if accountID != "" {
+				// Select statuses created by the target account.
+				q = q.Where("? = ?", bun.Ident("status.account_id"), accountID)
+			}
+
+			// Public only.
+			q = q.Where("? = ?", bun.Ident("status.visibility"), gtsmodel.VisibilityPublic)
+
+			// Author must not hide public from unauthed web.
+			q = q.Where("? = ?", bun.Ident("account.hides_to_public_from_unauthed_web"), false)
+
+			// Author must opt in to discoverability.
+			q = q.Where("? = ?", bun.Ident("account.discoverable"), true)
+
+			if localOnly {
+				// Local posts only.
+				q = q.Where(db.BitIsSet("status.flags", gtsmodel.StatusFlagLocal))
+			}
+
+			// Don't include deleted posts.
+			q = q.Where(db.BitNotSet("status.flags", gtsmodel.StatusFlagDeleted))
+
+			// Don't show local only / unfederated.
+			q = q.Where(db.BitIsSet("status.flags", gtsmodel.StatusFlagFederated))
+
+			return q, nil
+		},
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	return loadStatusTimelineQuery(ctx, t.state, page, q)
+}
+
 func (t *timelineDB) GetTagTimeline(ctx context.Context, tagID string, page *paging.Page) ([]*gtsmodel.Status, error) {
 	q, err := statusTimelineQuery(t.db,
 

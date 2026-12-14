@@ -36,6 +36,7 @@ type DynamicConfig interface {
 	// preferred over GetDynamicConfig() unless you need multiple
 	// fields at once, as it skips allocating a DynamicConfig{} model.
 	GetInstanceSubscriptionsProcessCron(ctx context.Context) gtsmodel.CronExpression
+	GetInstanceTagTimelinesWebMode(ctx context.Context) gtsmodel.InstanceTagTimelinesWebMode
 	GetMediaCleanupCron(ctx context.Context) gtsmodel.CronExpression
 	GetMediaRemoteCacheDuration(ctx context.Context) longdur.Duration
 	GetStatusesCleanupCron(ctx context.Context) gtsmodel.CronExpression

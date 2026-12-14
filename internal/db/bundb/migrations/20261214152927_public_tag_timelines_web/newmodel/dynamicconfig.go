@@ -1,0 +1,169 @@
+// GoToSocial
+// Copyright (C) GoToSocial Authors admin@gotosocial.org
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU Affero General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU Affero General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program.  If not, see <http://www.gnu.org/licenses/>.
+
+package gtsmodel
+
+import (
+	"database/sql"
+	"database/sql/driver"
+	"errors"
+	"fmt"
+	"strings"
+
+	longdur "codeberg.org/gruf/go-longdur"
+	"github.com/hashicorp/cronexpr"
+	"github.com/uptrace/bun"
+)
+
+// compile-time interface conformity check.
+var _ sql.Scanner = (*CronExpression)(nil)
+var _ driver.Valuer = (*CronExpression)(nil)
+
+// CronExpression is a wrapper for cronexpr.Expression
+// to allow insertion into and selection from the db.
+type CronExpression struct {
+	*cronexpr.Expression
+	Expr string
+}
+
+func (expr *CronExpression) Set(in string) (err error) {
+	if in == "" {
+		return
+	}
+	expr.Expr = in // set the raw expression string
+	expr.Expression, err = cronexpr.Parse(in)
+	return
+}
+
+func (expr CronExpression) String() string {
+	return expr.Expr
+}
+
+// Scan implements sql.Scanner.
+func (expr *CronExpression) Scan(src any) error {
+	switch src := src.(type) {
+	case string:
+		return expr.Set(src)
+	case []byte:
+		return expr.Set(string(src))
+	case nil:
+		expr = nil
+		return nil
+	default:
+		return fmt.Errorf("unsupported data type: %T", src)
+	}
+}
+
+// Value implements driver.Valuer.
+func (expr CronExpression) Value() (driver.Value, error) {
+	if expr.Expression == nil || expr.Expr == "" {
+		return nil, nil
+	}
+	return expr.Expr, nil
+}
+
+// DynamicConfig represents LIVE/DYNAMIC configuration of the GtS
+// instance, ie., things that can safely be changed while running
+// without requiring a restart of the entire service.
+//
+// This is in contrast to static config in /internal/config which
+// defines configuration that must be set BEFORE running the service,
+// and which cannot be changed while the service is running.
+//
+// TODO: Move more config variables to this struct, possibly using
+// bun's `embed` annotation so they can be grouped more easily.
+type DynamicConfig struct {
+	bun.BaseModel `bun:"table:dynamic_config"`
+
+	// DB ID of the dynamic config, always
+	// set to 1 to ensure only 1 ever stored.
+	ID int8 `bun:",pk,nullzero,notnull"`
+
+	// Default every night at 11pm.
+	InstanceSubscriptionsProcessCron CronExpression `bun:"type:varchar,notnull,default:'0 23 * * *'"`
+
+	// Mode for exposing tag timelines via the web.
+	// Off, local posts only, or open (local + remote posts).
+	InstanceTagTimelinesWebMode InstanceTagTimelinesWebMode `bun:",nullzero,notnull,default:2"`
+
+	// Default every night at midnight.
+	MediaCleanupCron CronExpression `bun:"type:varchar,notnull,default:'@daily'"`
+
+	// Duration defining how long to
+	// locally cache media from remote
+	// instances (zero keeps indefinitely).
+	//
+	// Default 1 day.
+	MediaRemoteCacheDuration longdur.Duration `bun:",notnull,default:8.64e+13"`
+
+	// Default every Sunday at 1am.
+	StatusesCleanupCron CronExpression `bun:"type:varchar,notnull,default:'0 1 * * 0'"`
+
+	// Duration defining status
+	// age beyond which to clean
+	//
+	// Default 0 (disabled).
+	StatusesCleanupRemoteOlderThan longdur.Duration `bun:",notnull,default:0"`
+}
+
+type InstanceTagTimelinesWebMode int16
+
+const (
+	InstanceTagTimelinesWebModeUnknown InstanceTagTimelinesWebMode = iota
+	InstanceTagTimelinesWebModeOff
+	InstanceTagTimelinesWebModeLocalOnly
+	InstanceDirectoryModeOpen
+)
+
+// MarshalText implements encoding.TextMarshaler{}.
+func (i InstanceTagTimelinesWebMode) MarshalText() ([]byte, error) {
+	return []byte(i.String()), nil
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler{}.
+func (i *InstanceTagTimelinesWebMode) UnmarshalText(text []byte) error {
+	return i.Set(string(text))
+}
+
+func (i *InstanceTagTimelinesWebMode) Set(in string) error {
+	switch strings.ToLower(in) {
+	case "off":
+		*i = InstanceTagTimelinesWebModeOff
+		return nil
+	case "localonly", "":
+		*i = InstanceTagTimelinesWebModeLocalOnly
+		return nil
+	case "open":
+		*i = InstanceDirectoryModeOpen
+		return nil
+	default:
+		return errors.New("unrecognized instance tag timelines web mode '" + in + "'")
+	}
+}
+
+func (i InstanceTagTimelinesWebMode) String() string {
+	switch i {
+	case InstanceTagTimelinesWebModeOff:
+		return "off"
+	case InstanceTagTimelinesWebModeLocalOnly:
+		return "localonly"
+	case InstanceDirectoryModeOpen:
+		return "open"
+	default:
+		return "unknown"
+	}
+}
