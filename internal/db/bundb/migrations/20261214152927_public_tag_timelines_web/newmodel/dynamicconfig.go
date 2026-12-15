@@ -126,7 +126,7 @@ const (
 	InstanceTagTimelinesWebModeUnknown InstanceTagTimelinesWebMode = iota
 	InstanceTagTimelinesWebModeOff
 	InstanceTagTimelinesWebModeLocalOnly
-	InstanceDirectoryModeOpen
+	InstanceTagTimelinesWebModeOpen
 )
 
 // MarshalText implements encoding.TextMarshaler{}.
@@ -148,7 +148,7 @@ func (i *InstanceTagTimelinesWebMode) Set(in string) error {
 		*i = InstanceTagTimelinesWebModeLocalOnly
 		return nil
 	case "open":
-		*i = InstanceDirectoryModeOpen
+		*i = InstanceTagTimelinesWebModeOpen
 		return nil
 	default:
 		return errors.New("unrecognized instance tag timelines web mode '" + in + "'")
@@ -161,7 +161,7 @@ func (i InstanceTagTimelinesWebMode) String() string {
 		return "off"
 	case InstanceTagTimelinesWebModeLocalOnly:
 		return "localonly"
-	case InstanceDirectoryModeOpen:
+	case InstanceTagTimelinesWebModeOpen:
 		return "open"
 	default:
 		return "unknown"

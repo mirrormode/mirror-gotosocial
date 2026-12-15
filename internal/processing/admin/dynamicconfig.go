@@ -22,6 +22,7 @@ import (
 
 	apimodel "code.superseriousbusiness.org/gotosocial/internal/api/model"
 	"code.superseriousbusiness.org/gotosocial/internal/gtserror"
+	gtsmodel "code.superseriousbusiness.org/gotosocial/internal/gtsmodel"
 )
 
 func (p *Processor) DynamicConfigGet(ctx context.Context) *apimodel.AdminDynamicConfig {
@@ -67,6 +68,24 @@ func (p *Processor) DynamicConfigUpdate(
 			// Must reschedule
 			// subscriptions for this.
 			rescheduleSubscriptions = true
+		}
+	}
+
+	if v := form.InstanceTagTimelinesWebMode; v != nil {
+		// InstanceTagTimelinesWebMode was provided on form.
+		const col = "instance_tag_timelines_web_mode"
+
+		// Parse new value from string.
+		var nv gtsmodel.InstanceTagTimelinesWebMode
+		if err := nv.Set(*v); err != nil {
+			err := gtserror.Newf("bad value for %s: %w", col, err)
+			return nil, gtserror.NewErrorBadRequest(err, err.Error())
+		}
+
+		// Only update if value changed.
+		if nv != dConf.InstanceTagTimelinesWebMode {
+			dConf.InstanceTagTimelinesWebMode = nv
+			columns = append(columns, col)
 		}
 	}
 

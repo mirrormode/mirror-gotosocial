@@ -160,6 +160,7 @@ func (m *Module) DynamicConfigPATCHHandler(c *httputil.Context) {
 
 	// Ensure something is being updated.
 	if form.InstanceSubscriptionsProcessCron == nil &&
+		form.InstanceTagTimelinesWebMode == nil &&
 		form.MediaCleanupCron == nil &&
 		form.MediaRemoteCacheDuration == nil &&
 		form.StatusesCleanupCron == nil &&

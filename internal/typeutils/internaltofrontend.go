@@ -3554,6 +3554,7 @@ func (c *Converter) RelayActorToAPIRelayActor(
 func (c *Converter) DynamicConfigToAPIDynamicConfig(rtConf *gtsmodel.DynamicConfig) *apimodel.AdminDynamicConfig {
 	return &apimodel.AdminDynamicConfig{
 		InstanceSubscriptionsProcessCron: &rtConf.InstanceSubscriptionsProcessCron.Expr,
+		InstanceTagTimelinesWebMode:      util.Ptr(rtConf.InstanceTagTimelinesWebMode.String()),
 		MediaCleanupCron:                 &rtConf.MediaCleanupCron.Expr,
 		MediaRemoteCacheDuration:         &apimodel.SimpleDuration{rtConf.MediaRemoteCacheDuration},
 		StatusesCleanupCron:              &rtConf.StatusesCleanupCron.Expr,

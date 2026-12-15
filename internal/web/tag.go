@@ -21,7 +21,6 @@ import (
 	"net/http"
 
 	"code.superseriousbusiness.org/gopkg/httputil"
-	apimodel "code.superseriousbusiness.org/gotosocial/internal/api/model"
 	apiutil "code.superseriousbusiness.org/gotosocial/internal/api/util"
 	"code.superseriousbusiness.org/gotosocial/internal/paging"
 	"code.superseriousbusiness.org/gotosocial/internal/templates"
@@ -55,11 +54,9 @@ func (m *Module) tagGETHandler(c *httputil.Context) {
 	doPaging := (maxStatusID != "")
 
 	// Get page of statuses with given parameters.
-	var statusResp *apimodel.PageableResponse
 	statusResp, errWithCode := m.processor.Timeline().TagTimelineGetWeb(c,
 		tagName,
 		&paging.Page{Max: paging.MaxID(maxStatusID), Limit: limit},
-		"",    // accountID
 	)
 	if errWithCode != nil {
 		apiutil.WebErrorHandler(c, m.templates, errWithCode)

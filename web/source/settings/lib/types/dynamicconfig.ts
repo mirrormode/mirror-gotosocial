@@ -19,6 +19,7 @@
 
 export interface DynamicConfig {
 	instance_subscriptions_process_cron: string;
+	instance_tag_timelines_web_mode: string;
 	media_cleanup_cron: string;
 	media_remote_cache_duration: string;
 	statuses_cleanup_cron: string;

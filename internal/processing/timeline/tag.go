@@ -36,7 +36,6 @@ func (p *Processor) TagTimelineGetWeb(
 	ctx context.Context,
 	tagName string,
 	page *paging.Page,
-	accountID string,
 ) (
 	*apimodel.PageableResponse,
 	gtserror.WithCode,
@@ -49,17 +48,36 @@ func (p *Processor) TagTimelineGetWeb(
 
 	// Check for a useable returned tag for endpoint.
 	if tag == nil || !*tag.Useable || !*tag.Listable {
-
-		// Obey mastodon API by returning 404 for this.
-		const text = "tag was not found, or not useable/listable on this instance"
-		return nil, gtserror.NewWithCode(http.StatusNotFound, text)
+		// Show no results for this tag.
+		return paging.EmptyResponse(), nil
 	}
 
-	// Get tag ID.
-	tagID := tag.ID
+	// Check which kinds of posts
+	// (if any) are allowed to be shown.
+	var localOnly bool
+	switch p.state.DB.GetInstanceTagTimelinesWebMode(ctx) {
+	case gtsmodel.InstanceTagTimelinesWebModeOff:
+		// No tag timelines exposed,
+		// return empty response.
+		return paging.EmptyResponse(), nil
 
+	case gtsmodel.InstanceTagTimelinesWebModeLocalOnly:
+		// Only include local
+		// posts in tag timelines.
+		localOnly = true
+
+	case gtsmodel.InstanceTagTimelinesWebModeOpen:
+		// Include remote posts
+		// in tag timelines as well.
+		localOnly = false
+	}
+
+	// Get a page of statuses using the given tag + params.
 	statuses, err := p.state.DB.GetTagTimelineWeb(ctx,
-		tagID, accountID, localOnly, page,
+		tag.ID,
+		"", // accountID
+		localOnly,
+		page,
 	)
 	if err != nil && !errors.Is(err, db.ErrNoEntries) {
 		err := gtserror.Newf("db error getting statuses: %w", err)

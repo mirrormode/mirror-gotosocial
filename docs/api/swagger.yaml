@@ -894,6 +894,13 @@ definitions:
                 description: Default every night at 11pm.
                 type: string
                 x-go-name: InstanceSubscriptionsProcessCron
+            instance_tag_timelines_web_mode:
+                description: |-
+                    Mode for exposing tag timelines via the web.
+
+                    `off`, `localonly`, or `open`; default `localonly`.
+                type: string
+                x-go-name: InstanceTagTimelinesWebMode
             media_cleanup_cron:
                 description: Default every night at midnight.
                 type: string
@@ -8765,6 +8772,14 @@ paths:
                   name: instance_subscriptions_process_cron
                   type: string
                   x-go-name: InstanceSubscriptionsProcessCron
+                - description: |-
+                    Mode for exposing tag timelines via the web.
+
+                    `off`, `localonly`, or `open`; default `localonly`.
+                  in: formData
+                  name: instance_tag_timelines_web_mode
+                  type: string
+                  x-go-name: InstanceTagTimelinesWebMode
                 - description: Default every night at midnight.
                   in: formData
                   name: media_cleanup_cron

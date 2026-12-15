@@ -24,7 +24,7 @@ import type { DynamicConfig as DynamicConfigT} from "../../../lib/types/dynamicc
 import { useTextInput } from "../../../lib/form";
 import useFormSubmit from "../../../lib/form/submit";
 import MutationButton from "../../../components/form/mutation-button";
-import { TextInput } from "../../../components/form/inputs";
+import { Select, TextInput } from "../../../components/form/inputs";
 import { useCronValidator } from "../../../lib/util/formvalidators";
 
 export default function DynamicConfig() {
@@ -46,6 +46,7 @@ function DynamicConfigForm({ data: dConf }: { data: DynamicConfigT }) {
 
 	const form = {
 		instance_subscriptions_process_cron: useTextInput("instance_subscriptions_process_cron", { source: dConf, validator: ispcValidator }),
+		instance_tag_timelines_web_mode: useTextInput("instance_tag_timelines_web_mode", { source: dConf }),
 		media_cleanup_cron: useTextInput("media_cleanup_cron", { source: dConf , validator: mccValidator }),
 		media_remote_cache_duration: useTextInput("media_remote_cache_duration", { source: dConf }),
 		statuses_cleanup_cron: useTextInput("statuses_cleanup_cron", { source: dConf, validator: sccValidator }),
@@ -100,7 +101,7 @@ function DynamicConfigForm({ data: dConf }: { data: DynamicConfigT }) {
 
 			<div className="form-section-docs">
 				<p>
-					Instance: <a href="/settings/moderation/domain-permissions/subscriptions/search">domain permission subscriptions</a> processing.
+					Instance: <a href="/settings/moderation/domain-permissions/subscriptions/search">domain permission subscriptions</a> processing, other instance-wide settings.
 				</p>
 			</div>
 
@@ -112,6 +113,14 @@ function DynamicConfigForm({ data: dConf }: { data: DynamicConfigT }) {
 				/>
 				<span className="cron-hr">{ispcHr}</span>
 			</div>
+
+			<Select field={form.instance_tag_timelines_web_mode} label="Instance tag timelines web mode" options={
+				<>
+					<option value="off">Don't expose posts in tag timelines via the web</option>
+					<option value="localonly">Expose posts from this instance only</option>
+					<option value="open">Expose posts from everywhere</option>
+				</>
+			}></Select>
 
 			<div className="form-section-docs">
 				<p>
@@ -181,6 +190,7 @@ function DynamicConfigForm({ data: dConf }: { data: DynamicConfigT }) {
 				disabled={
 					!(
 						(form.instance_subscriptions_process_cron.valid && form.instance_subscriptions_process_cron.hasChanged()) ||
+						(form.instance_tag_timelines_web_mode.valid && form.instance_tag_timelines_web_mode.hasChanged()) ||
 						(form.media_cleanup_cron.valid && form.media_cleanup_cron.hasChanged()) ||
 						(form.media_remote_cache_duration.valid && form.media_remote_cache_duration.hasChanged()) ||
 						(form.statuses_cleanup_cron.valid && form.statuses_cleanup_cron.hasChanged()) ||
