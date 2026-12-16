@@ -97,8 +97,8 @@ type DynamicConfig struct {
 	InstanceSubscriptionsProcessCron CronExpression `bun:"type:varchar,notnull,default:'0 23 * * *'"`
 
 	// Mode for exposing tag timelines via the web.
-	// Off, local posts only, or open (local + remote posts).
-	InstanceTagTimelinesWebMode InstanceTagTimelinesWebMode `bun:",nullzero,notnull,default:2"`
+	// Off (default), local posts only, or open (local + remote posts).
+	InstanceTagTimelinesWebMode InstanceTagTimelinesWebMode `bun:",nullzero,notnull,default:1"`
 
 	// Default every night at midnight.
 	MediaCleanupCron CronExpression `bun:"type:varchar,notnull,default:'@daily'"`

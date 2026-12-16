@@ -898,7 +898,7 @@ definitions:
                 description: |-
                     Mode for exposing tag timelines via the web.
 
-                    `off`, `localonly`, or `open`; default `localonly`.
+                    `off`, `localonly`, or `open`; default `off`.
                 type: string
                 x-go-name: InstanceTagTimelinesWebMode
             media_cleanup_cron:
@@ -8775,7 +8775,7 @@ paths:
                 - description: |-
                     Mode for exposing tag timelines via the web.
 
-                    `off`, `localonly`, or `open`; default `localonly`.
+                    `off`, `localonly`, or `open`; default `off`.
                   in: formData
                   name: instance_tag_timelines_web_mode
                   type: string

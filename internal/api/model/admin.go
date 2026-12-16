@@ -347,7 +347,7 @@ type AdminDynamicConfig struct {
 
 	// Mode for exposing tag timelines via the web.
 	//
-	// `off`, `localonly`, or `open`; default `localonly`.
+	// `off`, `localonly`, or `open`; default `off`.
 	//
 	// swagger:parameters
 	// in:formData
